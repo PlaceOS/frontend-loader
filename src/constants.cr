@@ -14,6 +14,9 @@ module PlaceOS::FrontendLoader
   HOST = ENV["PLACE_LOADER_HOST"]? || "127.0.0.1"
   PORT = (ENV["PLACE_LOADER_PORT"]? || 3000).to_i
 
+  # query params redacted from request logs, used in `./config.cr`
+  LOG_FILTER_PARAMS = ["password"]
+
   # settings for `./placeos-frontend-loader/loader.cr`
   WWW                 = ENV["PLACE_LOADER_WWW"]? || "www"
   CRON                = ENV["PLACE_LOADER_CRON"]? || "0 * * * *"

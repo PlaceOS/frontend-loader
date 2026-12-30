@@ -12,7 +12,7 @@ require "action-controller/server"
 # Add handlers that should run before your application
 ActionController::Server.before(
   ActionController::ErrorHandler.new(PlaceOS::FrontendLoader::PROD, ["X-Request-ID"]),
-  ActionController::LogHandler.new(ms: true)
+  ActionController::LogHandler.new(PlaceOS::FrontendLoader::LOG_FILTER_PARAMS, ms: true)
 )
 
 require "./placeos-frontend-loader/core_ext/file.cr"
