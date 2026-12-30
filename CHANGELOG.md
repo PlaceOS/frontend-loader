@@ -13,6 +13,7 @@
 
 ### Fix
 
+- **logging**: redact repository passwords from logs ([#97](https://github.com/PlaceOS/frontend-loader/pull/97))
 - **app**: add multi-threading support
 - **loader**: [PPT-2301] continuos loading failed repo ([#91](https://github.com/PlaceOS/frontend-loader/pull/91))
 - **loader**: treat root_folder props set to blank as nil ([#89](https://github.com/PlaceOS/frontend-loader/pull/89))
