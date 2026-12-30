@@ -22,8 +22,14 @@ module PlaceOS::FrontendLoader
       super("request to #{path} failed")
     end
 
+    # NOTE:: the message is likely to be logged by the service using the client,
+    # so credentials in the query must not be included
     def self.from_response(path : String, response : HTTP::Client::Response)
-      new(path, response.status_code, response.body)
+      new(redact(path), response.status_code, response.body)
+    end
+
+    private def self.redact(path : String) : String
+      path.gsub(/([?&]password=)[^&]*/, "\\1[FILTERED]")
     end
   end
 end
