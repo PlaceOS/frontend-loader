@@ -3,9 +3,12 @@ require "../spec_helper"
 module PlaceOS::FrontendLoader::Api
   describe Repositories do
     it "fetches a specific commit of a generic repository" do
-      repository = example_repository(TEST_FOLDER, uri: "https://bitbucket.org/cotag/angular_core_test.git", commit: "5bb5855038cc1ff63636223f389b5b927592e1f8")
+      commit = "f7c6d8fb810c2be78722249e06bbfbda3d30d355"
+      repository = example_repository(TEST_FOLDER, commit: commit)
       loader = Loader.new
       loader.process_resource(:created, repository).success?.should be_true
+      repository.reload!
+      repository.deployed_commit_hash.should eq commit
     end
 
     it "lists current commit for all loaded repositories" do

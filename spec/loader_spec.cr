@@ -41,16 +41,6 @@ module PlaceOS::FrontendLoader
         old_token = "fake_password"
         new_token = "fake_password_electric_boogaloo"
 
-        changes = [] of PlaceOS::Model::Repository::ChangeFeed::Change(PlaceOS::Model::Repository)
-        changefeed = Model::Repository.changes
-        spawn do
-          changefeed.each do |change|
-            changes << change
-          end
-        end
-
-        Fiber.yield
-
         repository = example_repository(commit: "f7c6d8fb810c2be78722249e06bbfbda3d30d355")
         repository.password = old_token
         repository.save!
@@ -61,21 +51,34 @@ module PlaceOS::FrontendLoader
         loader.process_resource(:created, repository).success?.should be_true
         repository.reload!
 
+        # The initial deployment event can arrive after we subscribe.
+        changefeed = Model::Repository.changes(repository.id.not_nil!)
+        updates = [] of Model::Repository
+        changefeed.on { |change| updates << change.value if change.updated? }
+
         repository.password = new_token
         repository.password_will_change!
         repository.save!
-        sleep 200.milliseconds
+        # Wait for the password notification before checking for a feedback loop.
+        100.times do
+          break if updates.any?(&.changed_attributes.has_key?(:password))
+          sleep 20.milliseconds
+        end
+        updates.count(&.changed_attributes.has_key?(:password)).should eq 1
+        before_processing = updates.size
 
         repository = repository.class.find!(repository.id.not_nil!)
         loader.process_resource(:updated, repository).success?.should be_true
 
-        changefeed.stop
-        changes.size.should eq 4
+        sleep 200.milliseconds
+        updates.size.should eq before_processing
 
         repository.reload!
         encrypted = repository.password.not_nil!
         encrypted.should_not eq new_token
         encrypted.should start_with '\e'
+      ensure
+        changefeed.try &.stop
       end
     end
 
