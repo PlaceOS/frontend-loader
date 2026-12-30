@@ -13,6 +13,7 @@
 
 ### Fix
 
+- **ci**: run locked model migrations on PostgreSQL 18 before specs
 - **logging**: redact repository passwords from logs ([#97](https://github.com/PlaceOS/frontend-loader/pull/97))
 - **app**: add multi-threading support
 - **loader**: [PPT-2301] continuos loading failed repo ([#91](https://github.com/PlaceOS/frontend-loader/pull/91))
@@ -35,6 +36,7 @@
 
 ### Refactor
 
+- **loader**: isolate retry logic and resolve Ameba findings
 - **loader**: [PPT-2388] clean up to not swallow exceptions +  log and retry ([#96](https://github.com/PlaceOS/frontend-loader/pull/96))
 - [PPT-2388] remove stale temp folder(s) on startup ([#93](https://github.com/PlaceOS/frontend-loader/pull/93))
 - **loader**: [PPT-2328] root_path attribute to retrive folder contents ([#92](https://github.com/PlaceOS/frontend-loader/pull/92))
