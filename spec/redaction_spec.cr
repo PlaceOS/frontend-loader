@@ -1,4 +1,4 @@
-require "./helper"
+require "./spec_helper"
 require "http/server"
 require "log/spec"
 require "../src/constants"

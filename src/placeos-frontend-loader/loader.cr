@@ -14,10 +14,10 @@ module PlaceOS::FrontendLoader
     Log = ::Log.for(self)
 
     Habitat.create do
-      setting content_directory : String = WWW
-      setting update_crontab : String = CRON
-      setting max_retry_attempts : Int32 = MAX_RETRY_ATTEMPTS
-      setting max_backoff_seconds : Int32 = MAX_BACKOFF_SECONDS
+      setting content_directory : String = WWW                  # ameba:disable Lint/UselessAssign
+      setting update_crontab : String = CRON                    # ameba:disable Lint/UselessAssign
+      setting max_retry_attempts : Int32 = MAX_RETRY_ATTEMPTS   # ameba:disable Lint/UselessAssign
+      setting max_backoff_seconds : Int32 = MAX_BACKOFF_SECONDS # ameba:disable Lint/UselessAssign
     end
 
     class_getter instance : Loader do
@@ -173,51 +173,8 @@ module PlaceOS::FrontendLoader
           return Resource::Result::Skipped
         end
 
-        # Implement exponential backoff for error-only updates
-        if action.updated? && (changes = repository.changed_attributes) && !changes.empty?
-          error_only_changes = changes.keys.all? { |key| key.in?(:has_runtime_error, :error_message, :updated_at) }
-
-          # Skip processing if only error fields changed
-          if error_only_changes
-            # If error flag is being cleared (recovery), skip without retry logic
-            unless repository.has_runtime_error
-              Log.debug { "#{repository.folder_name}: skipping error flag clear update" }
-              return Resource::Result::Skipped
-            end
-
-            # Error flag is still set - apply backoff for retry
-            repo_id = repository.id.not_nil!
-            attempt = Loader.retry_attempts[repo_id]? || 0
-
-            # Stop retrying after max attempts
-            max_attempts = Loader.settings.max_retry_attempts
-            if attempt >= max_attempts
-              Log.warn { "#{repository.folder_name}: max retry attempts (#{max_attempts}) reached, giving up" }
-              return Resource::Result::Skipped
-            end
-
-            last_retry = Loader.last_retry_time[repo_id]?
-
-            if last_retry
-              # Calculate backoff: min(attempt^2, max_backoff_seconds)
-              max_backoff = Loader.settings.max_backoff_seconds
-              backoff_seconds = Math.min(attempt ** 2, max_backoff)
-              elapsed = (Time.utc - last_retry).total_seconds
-
-              if elapsed < backoff_seconds
-                Log.debug { "#{repository.folder_name}: skipping retry, backoff not elapsed (#{elapsed.to_i}/#{backoff_seconds}s)" }
-                return Resource::Result::Skipped
-              end
-            end
-
-            # Update retry tracking
-            Loader.retry_attempts[repo_id] = attempt + 1
-            Loader.last_retry_time[repo_id] = Time.utc
-            max_backoff = Loader.settings.max_backoff_seconds
-            max_attempts = Loader.settings.max_retry_attempts
-            backoff = Math.min(attempt ** 2, max_backoff)
-            Log.info { "#{repository.folder_name}: retrying after error (attempt #{attempt + 1}/#{max_attempts}, backoff: #{backoff}s)" }
-          end
+        if action.updated? && !changes.empty? && changes.keys.all? { |key| key.in?(:has_runtime_error, :error_message, :updated_at) }
+          return Resource::Result::Skipped unless retry_error_update?(repository)
         end
 
         # Load the repository
@@ -250,6 +207,36 @@ module PlaceOS::FrontendLoader
     rescue e
       # Add cloning errors
       raise Resource::ProcessingError.new(resource.name, "#{resource.attributes} #{e.inspect_with_backtrace}")
+    end
+
+    private def retry_error_update?(repository : Model::Repository) : Bool
+      unless repository.has_runtime_error
+        Log.debug { "#{repository.folder_name}: skipping error flag clear update" }
+        return false
+      end
+
+      repo_id = repository.id.not_nil!
+      attempt = Loader.retry_attempts[repo_id]? || 0
+      max_attempts = Loader.settings.max_retry_attempts
+      if attempt >= max_attempts
+        Log.warn { "#{repository.folder_name}: max retry attempts (#{max_attempts}) reached, giving up" }
+        return false
+      end
+
+      backoff = Math.min(attempt ** 2, Loader.settings.max_backoff_seconds)
+      now = Time.utc
+      if last_retry = Loader.last_retry_time[repo_id]?
+        elapsed = (now - last_retry).total_seconds
+        if elapsed < backoff
+          Log.debug { "#{repository.folder_name}: skipping retry, backoff not elapsed (#{elapsed.to_i}/#{backoff}s)" }
+          return false
+        end
+      end
+
+      Loader.retry_attempts[repo_id] = attempt + 1
+      Loader.last_retry_time[repo_id] = now
+      Log.info { "#{repository.folder_name}: retrying after error (attempt #{attempt + 1}/#{max_attempts}, backoff: #{backoff}s)" }
+      true
     end
 
     protected def self.check_for_changes(repository) : Tuple(Bool, String)

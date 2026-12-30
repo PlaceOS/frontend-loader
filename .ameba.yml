@@ -1,2 +1,6 @@
 Lint/NotNil:
   Enabled: false
+
+Lint/SpecFilename:
+  Excluded:
+    - spec/migration/src/migration.cr

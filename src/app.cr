@@ -16,14 +16,14 @@ OptionParser.parse(ARGV.dup) do |parser|
   parser.banner = "Usage: #{PlaceOS::FrontendLoader::APP_NAME} [arguments]"
 
   # Application flags
-  parser.on("--www=CONTENT_DIR", "Specifies the content directory") { |d| content_directory = d }
-  parser.on("--update-crontab=CRON", "Specifies the update crontab") { |c| update_crontab = c }
-  parser.on("--git-username=USERNAME", "Specifies the git username") { |u| git_username = u }
-  parser.on("--git-password=PASSWORD", "Specifies the git password") { |p| git_password = p }
+  parser.on("--www=CONTENT_DIR", "Specifies the content directory") { |value| content_directory = value }
+  parser.on("--update-crontab=CRON", "Specifies the update crontab") { |value| update_crontab = value }
+  parser.on("--git-username=USERNAME", "Specifies the git username") { |value| git_username = value }
+  parser.on("--git-password=PASSWORD", "Specifies the git password") { |value| git_password = value }
 
   # Server flags
-  parser.on("-b HOST", "--bind=HOST", "Specifies the server host") { |h| host = h }
-  parser.on("-p PORT", "--port=PORT", "Specifies the server port") { |p| port = p.to_i }
+  parser.on("-b HOST", "--bind=HOST", "Specifies the server host") { |value| host = value }
+  parser.on("-p PORT", "--port=PORT", "Specifies the server port") { |value| port = value.to_i }
   parser.on("-r", "--routes", "List the application routes") do
     ActionController::Server.print_routes
     exit 0
@@ -91,8 +91,8 @@ end
 # Configure the loader
 
 PlaceOS::FrontendLoader::Loader.configure do |settings|
-  content_directory.try { |cd| settings.content_directory = cd }
-  update_crontab.try { |uc| settings.update_crontab = uc }
+  content_directory.try { |value| settings.content_directory = value }
+  update_crontab.try { |value| settings.update_crontab = value }
 end
 
 # Server Configuration

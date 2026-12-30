@@ -1,4 +1,4 @@
-require "../helper"
+require "../spec_helper"
 
 module PlaceOS::FrontendLoader::Api
   describe Remotes do
