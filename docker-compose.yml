@@ -24,8 +24,10 @@ services:
       - ${PWD}/shard.override.yml:/app/shard.override.yml
       - ${PWD}/shard.yml:/app/shard.yml.input
     depends_on:
-      - postgres
-      - migrator
+      postgres:
+        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
     environment:
       # Environment
       GITHUB_ACTION: ${GITHUB_ACTION-}
@@ -33,12 +35,12 @@ services:
 
   postgres:
     hostname: postgres
-    image: postgres:15-alpine
+    image: postgres:18-alpine
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
-      interval: 30s
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
+      interval: 2s
       timeout: 30s
-      retries: 3
+      retries: 15
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: password
@@ -48,8 +50,8 @@ services:
 
   migrator:
     build:
-      context: ${PWD}/spec/migration
-    container_name: migrator
+      context: .
+      dockerfile: spec/migration/Dockerfile
     depends_on:
       postgres:
         condition: service_healthy
